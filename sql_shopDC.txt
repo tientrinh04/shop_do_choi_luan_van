@@ -1,0 +1,625 @@
+-- ==========================
+-- LỆNH XÓA BẢNG (SAFE ORDER)
+-- ==========================
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS CHITIET_PN;
+DROP TABLE IF EXISTS PHIEUNHAP;
+DROP TABLE IF EXISTS NHAPHANPHOI;
+DROP TABLE IF EXISTS PHANHOI;
+DROP TABLE IF EXISTS DANHGIA;
+DROP TABLE IF EXISTS CHITIET_HD;
+DROP TABLE IF EXISTS HOADON;
+DROP TABLE IF EXISTS CHITIET_GH;
+DROP TABLE IF EXISTS GIOHANG;
+DROP TABLE IF EXISTS KHACHHANG;
+DROP TABLE IF EXISTS CHITIET_KM;
+DROP TABLE IF EXISTS KHUYENMAI;
+DROP TABLE IF EXISTS GIASANPHAM;
+DROP TABLE IF EXISTS THOIDIEM;
+DROP TABLE IF EXISTS GIAIDOANPHATTRIEN;
+DROP TABLE IF EXISTS HINHANHSANPHAM;
+DROP TABLE IF EXISTS SANPHAM;
+DROP TABLE IF EXISTS LOAISANPHAM;
+DROP TABLE IF EXISTS NHOMSANPHAM;
+DROP TABLE IF EXISTS NHASANXUAT;
+DROP TABLE IF EXISTS DONVIVANCHUYEN;
+DROP TABLE IF EXISTS NHAVANCHUYEN;
+DROP TABLE IF EXISTS PHUONGTHUCTHANHTOAN;
+DROP TABLE IF EXISTS NHANVIEN;
+DROP TABLE IF EXISTS CHUCVU;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ==========================
+-- TẠO CÁC BẢNG (DDL)
+-- ==========================
+
+-- 1. BẢNG NHÀ VẬN CHUYỂN
+CREATE TABLE NHAVANCHUYEN (
+    NVC_MA CHAR(5) PRIMARY KEY,
+    NVC_TEN VARCHAR(100) NOT NULL,
+    NVC_CHIPHI BIGINT CHECK(NVC_CHIPHI >= 0),
+    NVC_MOTA VARCHAR(200)
+);
+
+-- 2. BẢNG ĐƠN VẬN CHUYỂN
+CREATE TABLE DONVANCHUYEN (
+    DVC_MA CHAR(5) PRIMARY KEY,
+    NVC_MA CHAR(5) NOT NULL,
+    DVC_TEN VARCHAR(100) NOT NULL,
+    DVC_DIACHI VARCHAR(200),
+    DVC_SDT VARCHAR(15),
+    DVC_TGBD DATE,
+    DVC_TGHOANTHANH DATE,
+    FOREIGN KEY (NVC_MA) REFERENCES NHAVANCHUYEN(NVC_MA)
+);
+
+-- 3. BẢNG PHƯƠNG THỨC THANH TOÁN
+CREATE TABLE PHUONGTHUCTHANHTOAN (
+    PTTT_MA CHAR(5) PRIMARY KEY,
+    PTTT_TEN VARCHAR(100) NOT NULL
+);
+
+-- 4. BẢNG CHỨC VỤ
+CREATE TABLE CHUCVU (
+    CV_MA CHAR(5) PRIMARY KEY,
+    CV_TEN VARCHAR(100) NOT NULL,
+    CV_CALAMVIEC VARCHAR(200)
+);
+
+-- 5. BẢNG NHÂN VIÊN
+CREATE TABLE NHANVIEN (
+    NV_MA CHAR(5) PRIMARY KEY,
+    CV_MA CHAR(5) NOT NULL,
+    NV_TEN VARCHAR(100) NOT NULL,
+    NV_DIACHI VARCHAR(200),
+    NV_SDT VARCHAR(15),
+    NV_EMAIL VARCHAR(100) UNIQUE,
+    NV_NGAYSINH DATE,
+    NV_TENDANGNHAP VARCHAR(50) NOT NULL UNIQUE,
+    NV_MATKHAU VARCHAR(50) NOT NULL,
+    NV_AVATAR VARCHAR(200),
+    FOREIGN KEY (CV_MA) REFERENCES CHUCVU(CV_MA)
+);
+
+-- 6. BẢNG KHÁCH HÀNG
+CREATE TABLE KHACHHANG (
+    KH_MA CHAR(5) PRIMARY KEY,
+    KH_TEN VARCHAR(100) NOT NULL,
+    KH_DIACHI VARCHAR(200),
+    KH_SDT VARCHAR(15),
+    KH_EMAIL VARCHAR(100) UNIQUE,
+    KH_NGAYDK DATE NOT NULL,
+    KH_MATKHAU VARCHAR(50) NOT NULL,
+    KH_AVATAR VARCHAR(200)
+);
+
+-- 7. BẢNG GIỎ HÀNG
+CREATE TABLE GIOHANG (
+    GH_MA CHAR(5) PRIMARY KEY,
+    KH_MA CHAR(5) NOT NULL,
+    FOREIGN KEY (KH_MA) REFERENCES KHACHHANG(KH_MA) ON DELETE CASCADE
+);
+
+-- 8. BẢNG NHÓM SẢN PHẨM
+CREATE TABLE NHOMSANPHAM (
+    NSP_MA CHAR(5) PRIMARY KEY,
+    NSP_TEN VARCHAR(100) NOT NULL
+);
+
+-- 9. BẢNG LOẠI SẢN PHẨM
+CREATE TABLE LOAISANPHAM (
+    LSP_MA CHAR(5) PRIMARY KEY,
+    NSP_MA CHAR(5) NOT NULL,
+    LSP_TEN VARCHAR(100) NOT NULL,
+    LSP_GHICHU VARCHAR(200),
+    FOREIGN KEY (NSP_MA) REFERENCES NHOMSANPHAM(NSP_MA)
+);
+
+-- 10. BẢNG NHÀ SẢN XUẤT
+CREATE TABLE NHASANXUAT (
+    NSX_MA CHAR(5) PRIMARY KEY,
+    NSX_TEN VARCHAR(100) NOT NULL
+);
+
+-- 11. BẢNG GIAO ĐOẠN PHÁT TRIỂN
+CREATE TABLE GIAIDOANPHATTRIEN (
+    GDPT_MA CHAR(5) PRIMARY KEY,
+    GDPT_TEN VARCHAR(100) NOT NULL,
+    GDPT_DT_MIN INT NOT NULL,
+    GDPT_DT_MAX INT NOT NULL,
+    GDPT_MOTA VARCHAR(200) NOT NULL
+);
+
+-- 12. BẢNG SẢN PHẨM
+CREATE TABLE SANPHAM (
+    SP_MA CHAR(5) PRIMARY KEY,
+    LSP_MA CHAR(5) NOT NULL,
+    NSX_MA CHAR(5) NOT NULL,
+    GDPT_MA CHAR(5),
+    SP_TEN VARCHAR(100) NOT NULL,
+    SP_MOTA VARCHAR(200),
+    SP_GIOITINH VARCHAR(10) CHECK(SP_GIOITINH IN ('Bé trai','Bé gái','Cả hai')),
+    SP_SOLUONGTON INT CHECK(SP_SOLUONGTON >= 0),
+    FOREIGN KEY (LSP_MA) REFERENCES LOAISANPHAM(LSP_MA),
+    FOREIGN KEY (NSX_MA) REFERENCES NHASANXUAT(NSX_MA),
+    FOREIGN KEY (GDPT_MA) REFERENCES GIAIDOANPHATTRIEN(GDPT_MA) ON DELETE SET NULL
+);
+
+-- 13. BẢNG THỜI ĐIỂM
+CREATE TABLE THOIDIEM (
+    TD_NGAY DATE PRIMARY KEY
+);
+
+-- 14. BẢNG GIÁ SẢN PHẨM (Theo thời điểm)
+CREATE TABLE GIASANPHAM (
+    SP_MA CHAR(5),
+    TD_NGAY DATE,
+    GSP_DG BIGINT NOT NULL CHECK(GSP_DG >= 0),
+    PRIMARY KEY (SP_MA, TD_NGAY),
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA) ON DELETE CASCADE,
+    FOREIGN KEY (TD_NGAY) REFERENCES THOIDIEM(TD_NGAY)
+);
+
+-- 15. BẢNG HÌNH ẢNH SẢN PHẨM
+CREATE TABLE HINHANHSANPHAM (
+    HA_MA CHAR(5) PRIMARY KEY,
+    SP_MA CHAR(5) NOT NULL,
+    HA_DUONGDAN VARCHAR(255) NOT NULL,
+    HA_GOCCHUP VARCHAR(20) CHECK (HA_GOCCHUP IN ('Trước','Sau','Trái','Phải')),
+    HA_VECTOR LONGTEXT NULL,
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA) ON DELETE CASCADE
+);
+
+-- 16. BẢNG KHUYẾN MÃI
+CREATE TABLE KHUYENMAI (
+    KM_MA CHAR(5) PRIMARY KEY,
+    KM_TEN VARCHAR(100) NOT NULL,
+    KM_TGBD DATE NOT NULL,
+    KM_TGKT DATE NOT NULL
+);
+
+-- 17. BẢNG CHI TIẾT KHUYẾN MÃI
+CREATE TABLE CHITIET_KM (
+    KM_MA CHAR(5),
+    SP_MA CHAR(5),
+    CTKM_TLGIAM INT NOT NULL CHECK(CTKM_TLGIAM >= 0 AND CTKM_TLGIAM <= 100),
+    PRIMARY KEY (KM_MA, SP_MA),
+    FOREIGN KEY (KM_MA) REFERENCES KHUYENMAI(KM_MA) ON DELETE CASCADE,
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA) ON DELETE CASCADE
+);
+
+-- 18. BẢNG CHI TIẾT GIỎ HÀNG
+CREATE TABLE CHITIET_GH (
+    GH_MA CHAR(5),
+    SP_MA CHAR(5),
+    CTGH_SL INT NOT NULL CHECK(CTGH_SL > 0),
+    CTGH_DG BIGINT NOT NULL CHECK(CTGH_DG >= 0),
+    PRIMARY KEY (GH_MA, SP_MA),
+    FOREIGN KEY (GH_MA) REFERENCES GIOHANG(GH_MA) ON DELETE CASCADE,
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA) ON DELETE CASCADE
+);
+
+-- 19. BẢNG HÓA ĐƠN
+CREATE TABLE HOADON (
+    HD_MA CHAR(5) PRIMARY KEY,
+    KM_MA CHAR(5),
+    PTTT_MA CHAR(5) NOT NULL,
+    DVC_MA CHAR(5) NOT NULL,
+    NV_MA CHAR(5),
+    GH_MA CHAR(5) NOT NULL,
+    HD_NGAYLAP DATE NOT NULL,
+    HD_TONGTIEN BIGINT NOT NULL CHECK (HD_TONGTIEN >= 0),
+
+    -- Trạng thái xử lý đơn hàng
+    HD_TRANGTHAI ENUM(
+        'Chờ xử lý',
+        'Đã xác nhận',
+        'Đang chuẩn bị',
+        'Đang giao',
+        'Hoàn thành',
+        'Đã hủy'
+    ) NOT NULL DEFAULT 'Chờ xử lý',
+
+    -- Trạng thái thanh toán
+    HD_TRANGTHAI_TT ENUM(
+        'Chưa thanh toán',
+        'Đã thanh toán',
+        'Thanh toán thất bại',
+        'Đã hoàn tiền'
+    ) NOT NULL DEFAULT 'Chưa thanh toán',
+
+    FOREIGN KEY (KM_MA) REFERENCES KHUYENMAI(KM_MA) ON DELETE SET NULL,
+    FOREIGN KEY (PTTT_MA) REFERENCES PHUONGTHUCTHANHTOAN(PTTT_MA),
+    FOREIGN KEY (DVC_MA) REFERENCES DONVIVANCHUYEN(DVC_MA),
+    FOREIGN KEY (NV_MA) REFERENCES NHANVIEN(NV_MA),
+    FOREIGN KEY (GH_MA) REFERENCES GIOHANG(GH_MA)
+);
+
+-- 20. BẢNG CHI TIẾT HÓA ĐƠN
+CREATE TABLE CHITIET_HD (
+    HD_MA CHAR(5),
+    SP_MA CHAR(5),
+    CTHD_SL INT CHECK(CTHD_SL > 0),
+    CTHD_DG BIGINT CHECK(CTHD_DG >= 0),
+    PRIMARY KEY (HD_MA, SP_MA),
+    FOREIGN KEY (HD_MA) REFERENCES HOADON(HD_MA) ON DELETE CASCADE,
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA)
+);
+
+-- 21. BẢNG ĐÁNH GIÁ
+CREATE TABLE DANHGIA (
+    DG_MA CHAR(5) PRIMARY KEY,
+    HD_MA CHAR(5) NOT NULL,
+    KH_MA CHAR(5) NOT NULL,
+    SP_MA CHAR(5) NOT NULL,
+    DG_SOSAO INT CHECK(DG_SOSAO >= 1 AND DG_SOSAO <= 5),
+    DG_NOIDUNG VARCHAR(200),
+    DG_NGAY DATE NOT NULL,
+    FOREIGN KEY (HD_MA) REFERENCES HOADON(HD_MA),
+    FOREIGN KEY (KH_MA) REFERENCES KHACHHANG(KH_MA) ON DELETE CASCADE,
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA) ON DELETE CASCADE
+);
+
+-- 22. BẢNG PHẢN HỒI
+CREATE TABLE PHANHOI (
+    PH_MA CHAR(5) PRIMARY KEY,
+    DG_MA CHAR(5) NOT NULL,
+    NV_MA CHAR(5) NOT NULL,
+    PH_NOIDUNG VARCHAR(200),
+    PH_NGAY DATE NOT NULL,
+    FOREIGN KEY (DG_MA) REFERENCES DANHGIA(DG_MA) ON DELETE CASCADE,
+    FOREIGN KEY (NV_MA) REFERENCES NHANVIEN(NV_MA)
+);
+
+-- 23. BẢNG NHÀ PHÂN PHỐI
+CREATE TABLE NHAPHANPHOI (
+    NPP_MASO CHAR(5) PRIMARY KEY,
+    NPP_TEN VARCHAR(100) NOT NULL,
+    NPP_MOTA VARCHAR(200)
+);
+
+-- 24. BẢNG PHIẾU NHẬP
+CREATE TABLE PHIEUNHAP (
+    PN_STT CHAR(5) PRIMARY KEY,
+    NV_MA CHAR(5) NOT NULL,
+    NPP_MASO CHAR(5) NOT NULL,
+    PN_NGAYNHAP DATE NOT NULL,
+    FOREIGN KEY (NV_MA) REFERENCES NHANVIEN(NV_MA),
+    FOREIGN KEY (NPP_MASO) REFERENCES NHAPHANPHOI(NPP_MASO)
+);
+
+-- 25. BẢNG CHI TIẾT PHIẾU NHẬP
+CREATE TABLE CHITIET_PN (
+    SP_MA CHAR(5) NOT NULL,
+    PN_STT CHAR(5) NOT NULL,
+    CTPN_SL INT NOT NULL CHECK (CTPN_SL >= 0),
+    CTPN_DG BIGINT NOT NULL CHECK (CTPN_DG >= 0),
+    PRIMARY KEY (SP_MA, PN_STT),
+    FOREIGN KEY (SP_MA) REFERENCES SANPHAM(SP_MA),
+    FOREIGN KEY (PN_STT) REFERENCES PHIEUNHAP(PN_STT) ON DELETE CASCADE
+);
+-- ==========================
+-- THÊM DỮ LIỆU (DML)
+-- ==========================
+
+-- 1. Thêm dữ liệu nhà vận chuyển 
+INSERT INTO NHAVANCHUYEN (NVC_MA, NVC_TEN, NVC_CHIPHI, NVC_MOTA) VALUES
+('NVC01', 'Giao Hàng Nhanh (GHN)', 25000, 'Giao hàng tiêu chuẩn toàn quốc'),
+('NVC02', 'J&T Express', 30000, 'Giao hàng nhanh chóng, hỗ trợ COD'),
+('NVC03', 'Shopee Xpress', 22000, 'Dịch vụ vận chuyển chính của sàn thương mại điện tử'),
+('NVC04', 'GrabExpress', 45000, 'Giao hàng siêu tốc trong nội thành trong vòng vài giờ'),
+('NVC05', 'Ahamove', 40000, 'Dịch vụ giao hàng tức thời, xe tải và xe máy'),
+('NVC06', 'Viettel Post', 28000, 'Mạng lưới bưu cục rộng khắp toàn quốc của Viettel'),
+('NVC07', 'Vietnam Post (VNPost)', 25000, 'Tổng công ty Bưu điện Việt Nam truyền thống, uy tín'),
+('NVC08', 'Ninja Van', 27000, 'Dịch vụ vận chuyển linh hoạt, hỗ trợ công nghệ cao'),
+('NVC09', 'Best Express', 26000, 'Đơn vị vận chuyển nhanh, chi phí tiết kiệm'),
+('NVC10', 'SPX Instant', 50000, 'Dịch vụ giao hàng nhanh trong ngày');
+ 
+-- 2. Thêm dữ liệu đơn vị vận chuyển tương ứng
+INSERT INTO DONVANCHUYEN (DVC_MA, DVC_TEN, DVC_DIACHI, DVC_SDT, DVC_TGBD, DVC_TGHOANTHANH, NVC_MA) VALUES
+('DVC01', 'Đơn vận chuyển HD001 - Nguyễn Văn An', 'Đường số 2, KCN Trà Nóc, Cần Thơ', '19001234', '2026-06-01', '2026-06-03', 'NVC01'),
+('DVC02', 'Đơn vận chuyển HD002 - Trần Thị Bình', 'Đường 3 Tháng 2, Phường Hưng Lợi, Ninh Kiều, Cần Thơ', '19005678', '2026-06-01', '2026-06-02', 'NVC02'),
+('DVC03', 'Đơn vận chuyển HD003 - Lê Văn Cường', 'Đường Võ Nguyên Giáp, Cái Răng, Cần Thơ', '19001221', '2026-06-01', '2026-06-03', 'NVC03'),
+('DVC04', 'Đơn vận chuyển HD004 - Phạm Thị Dung', 'Đường Mậu Thân, An Hòa, Ninh Kiều, Cần Thơ', '19006688', '2026-06-01', '2026-06-01', 'NVC04'),
+('DVC05', 'Đơn vận chuyển HD005 - Hoàng Văn Em', 'Đường Nguyễn Văn Cừ, An Khánh, Ninh Kiều, Cần Thơ', '19005454', '2026-06-01', '2026-06-01', 'NVC05'),
+('DVC06', 'Đơn vận chuyển HD006 - Nguyễn Văn An', 'Đường Cách Mạng Tháng 8, Cần Thơ', '19008095', '2026-06-01', '2026-06-04', 'NVC06'),
+('DVC07', 'Đơn vận chuyển HD007 - Nguyễn Văn An', 'Số 2 Đại lộ Hòa Bình, Ninh Kiều, Cần Thơ', '19005454', '2026-06-01', '2026-06-04', 'NVC07'),
+('DVC08', 'Đơn vận chuyển HD008 - Nguyễn Văn An', 'Khu dân cư Hưng Phú, Cái Răng, Cần Thơ', '19005588', '2026-06-01', '2026-06-03', 'NVC08'),
+('DVC09', 'Đơn vận chuyển HD009 - Nguyễn Văn An', 'Đường Nguyễn Đệ, An Thới, Bình Thủy, Cần Thơ', '19002233', '2026-06-01', '2026-06-03', 'NVC09'),
+('DVC10', 'Đơn vận chuyển HD010 - Trịnh Cẩm Tiên', 'Đường 3/2, Phường Xuân Khánh, Ninh Kiều, Cần Thơ', '19009988', '2026-11-20', '2026-12-01', 'NVC10');
+
+-- 3. Thêm dữ liệu phương thức thanh toán phổ biến
+INSERT INTO PHUONGTHUCTHANHTOAN (PTTT_MA, PTTT_TEN) VALUES
+('PT001', 'Thanh toán tiền mặt khi nhận hàng (COD)'),
+('PT002', 'Chuyển khoản ngân hàng qua mã QR'),
+('PT003', 'Ví điện tử Momo'),
+('PT004', 'Ví điện tử ZaloPay'),
+('PT005', 'Thẻ tín dụng / Ghi nợ quốc tế (Visa/Mastercard)');
+
+-- 4. Thêm dữ liệu chức vụ trong hệ thống
+INSERT INTO CHUCVU (CV_MA, CV_TEN, CV_CALAMVIEC) VALUES 
+('CV000', 'Quản trị hệ thống', 'Ca hành chính (8h00 - 17h00)'),
+('CV001', 'Quản lý cửa hàng', 'Ca hành chính (8h00 - 17h00)'),
+('CV002', 'Nhân viên bán hàng', 'Ca xoay linh hoạt (Sáng / Chiều)'),
+('CV003', 'Nhân viên thu ngân', 'Ca xoay linh hoạt (Sáng / Chiều)'),
+('CV004', 'Nhân viên chăm sóc khách hàng', 'Ca hành chính & Ca tối'),
+('CV005', 'Nhân viên kho / Quản lý hàng hóa', 'Ca hành chính (8h00 - 17h00)'),
+('CV006', 'Nhân viên giao nhận / Shipper', 'Ca hành chính (8h00 - 17h00)'),
+('CV007', 'Nhân viên Marketing', 'Ca hành chính (8h00 - 17h00)');
+
+-- 5. Thêm dữ liệu bảng NHANVIEN
+INSERT INTO NHANVIEN (NV_MA, CV_MA, NV_TEN, NV_DIACHI, NV_SDT, NV_EMAIL, NV_NGAYSINH, NV_TENDANGNHAP, NV_MATKHAU, NV_AVATAR) VALUES 
+('NV001', 'CV000', 'Admin Hệ Thống', 'Cần Thơ', '0123456789', 'admin@gmail.com', '1990-01-01', 'admin', 'admin123', NULL),
+('NV002', 'CV001', 'Nguyễn Văn Quản', '123 QL1, TP.HCM', '0909888777', 'nvquan@gmail.com', '1995-05-05', 'nvquan', '123456', 'images/nv1.jpg'),
+('NV003', 'CV002', 'Trần Thị Nhân', '456 QL2, Hà Nội', '0909333444', 'nvnhan@gmail.com', '1998-07-07', 'nvnhan', '654321', 'images/nv2.jpg'),
+('NV004', 'CV002', 'Lê Hoàng Long', '789 CMT8, Cần Thơ', '0912345678', 'longle@gmail.com', '1992-03-12', 'longle', '123456', 'images/nv3.jpg'),
+('NV005', 'CV003', 'Phạm Thị Mai', '321 3 Tháng 2, Cần Thơ', '0988776655', 'thimai@gmail.com', '1996-08-20', 'thimai', '123456', 'images/nv4.jpg'),
+('NV006', 'CV003', 'Nguyễn Văn Nam', '12 CMT8, Bình Thủy', '0903344556', 'vannam@gmail.com', '1997-04-15', 'vannam', '123456', 'images/nv5.jpg'),
+('NV007', 'CV004', 'Hoàng Minh Tuấn', '88 Võ Văn Kiệt, Cần Thơ', '0977889900', 'minhtuan@gmail.com', '1994-11-09', 'minhtuan', '123456', 'images/nv6.jpg'),
+('NV008', 'CV005', 'Vũ Quốc Bảo', '15 KCN Trà Nóc, Cần Thơ', '0933445566', 'quocbao@gmail.com', '1993-12-04', 'quocbao', '123456', 'images/nv7.jpg'),
+('NV009', 'CV006', 'Đặng Văn Hùng', '50 Hùng Vương, Cần Thơ', '0944556677', 'vanhung@gmail.com', '1995-09-18', 'vanhung', '123456', 'images/nv8.jpg'),
+('NV010', 'CV007', 'Bùi Thị Thanh', '102 3 Tháng 2, Cần Thơ', '0955667788', 'thanhbui@gmail.com', '1999-01-25', 'thanhbui', '123456', 'images/nv9.jpg');
+
+-- 6. Thêm dữ liệu bảng khách hàng
+INSERT INTO KHACHHANG (KH_MA, KH_TEN, KH_DIACHI, KH_SDT, KH_EMAIL, KH_NGAYDK, KH_MATKHAU, KH_AVATAR) VALUES 
+('KH001', 'Nguyễn Văn An', '123 Đường 3/2, Ninh Kiều, Cần Thơ', '0901122334', 'an.nguyen@gmail.com', '2026-01-15', '123456', 'images/kh1.jpg'),
+('KH002', 'Trần Thị Bình', '456 Lê Lợi, Ninh Kiều, Cần Thơ', '0905566778', 'binh.tran@gmail.com', '2026-02-20', '123456', 'images/kh2.jpg'),
+('KH003', 'Lê Văn Cường', '78 CMT8, Bình Thủy, Cần Thơ', '0918889999', 'cuong.le@gmail.com', '2026-03-10', '123456', 'images/kh3.jpg'),
+('KH004', 'Phạm Thị Dung', '12 Nguyễn Văn Cừ, Ninh Kiều, Cần Thơ', '0922334455', 'dung.pham@gmail.com', '2026-04-05', '123456', 'images/kh4.jpg'),
+('KH005', 'Hoàng Văn Em', '99 Võ Văn Kiệt, Bình Thủy, Cần Thơ', '0933445566', 'em.hoang@gmail.com', '2026-05-01', '123456', 'images/kh5.jpg');
+
+-- 7. Thêm dữ liệu 5 giỏ hàng tương ứng cho 5 khách hàng
+INSERT INTO GIOHANG (GH_MA, KH_MA) VALUES 
+('GH001', 'KH001'),
+('GH002', 'KH002'),
+('GH003', 'KH003'),
+('GH004', 'KH004'),
+('GH005', 'KH005');
+
+-- 8. Thêm dữ liệu nhóm sản phẩm
+INSERT INTO NHOMSANPHAM (NSP_MA, NSP_TEN) VALUES 
+('NSP01', 'Đồ chơi âm nhạc & Vận động'),
+('NSP02', 'Đồ chơi giáo dục sớm'),
+('NSP03', 'Đồ chơi lắp ráp & Sưu tầm'),
+('NSP04', 'Búp bê & Đồ chơi hướng nghiệp'),
+('NSP05', 'Xe mô hình & Điều khiển từ xa');
+
+-- 9. Thêm dữ liệu loại sản phẩm thuộc các nhóm sản phẩm
+INSERT INTO LOAISANPHAM (LSP_MA, NSP_MA, LSP_TEN, LSP_GHICHU) VALUES 
+('LSP01', 'NSP01', 'Thảm nhạc & Đồ chơi phát triển thính giác', 'Dành cho trẻ sơ sinh và dưới 1 tuổi'),
+('LSP02', 'NSP02', 'Đồ chơi thả hình & Xếp khối gỗ', 'Kích thích tư duy logic và nhận biết màu sắc'),
+('LSP03', 'NSP03', 'LEGO Sưu Tầm & Siêu Xe', 'Đồ chơi lắp ráp cao cấp cho trẻ lớn và người sưu tầm'),
+('LSP04', 'NSP04', 'Búp bê thời trang & Phụ kiện', 'Đồ chơi hướng nghiệp, phát triển kỹ năng xã hội cho bé gái'),
+('LSP05', 'NSP05', 'Ô tô mô hình & Xe chạy đà', 'Đồ chơi vận động, kích thích sự nhanh nhạy cho bé trai');
+
+-- 10. Thêm dữ liệu nhà sản xuất / thương hiệu đồ chơi
+INSERT INTO NHASANXUAT (NSX_MA, NSX_TEN) VALUES 
+('NSX01', 'Winfun'),
+('NSX02', 'Fisher-Price'),
+('NSX03', 'LEGO'),
+('NSX04', 'Barbie'),
+('NSX05', 'Hot Wheels');
+
+-- 11. Thêm dữ liệu giai đoạn phát triển
+INSERT INTO GIAIDOANPHATTRIEN (GDPT_MA, GDPT_TEN, GDPT_DT_MIN, GDPT_DT_MAX, GDPT_MOTA) VALUES 
+('GD001', '0 - 3 Tháng', 0, 3, 'Sơ sinh, phát triển thị giác và thính giác cơ bản'),
+('GD002', '3 - 6 Tháng', 3, 6, 'Bắt đầu cầm nắm, nhận biết âm thanh, lật trườn'),
+('GD003', '6 - 12 Tháng', 6, 12, 'Ngồi vững, bò, tập đi, thảm nhạc và đồ chơi kích thích giác quan'),
+('GD004', '1 - 3 Tuổi', 12, 36, 'Tự tin bước đi vững vàng, mở rộng vốn từ vựng và phát triển khả năng cầm nắm, thao tác khéo léo'),
+('GD005', '3 - 6 Tuổi', 36, 72, 'Độ tuổi mầm non, tư duy sáng tạo, kỹ năng xã hội và đóng vai'),
+('GD006', '6 - 9 Tuổi', 72, 108, 'Tiểu học giai đoạn đầu, tư duy logic, lắp ráp cơ bản'),
+('GD007', '9 - 12 Tuổi', 108, 144, 'Tiểu học giai đoạn cuối, khéo léo, thử thách cao hơn'),
+('GD008', 'Trên 12 Tuổi', 144, 240, 'Thanh thiếu niên, đồ chơi sưu tầm cao cấp và mô hình kỹ thuật');
+
+-- 12. Thêm toàn bộ 15 sản phẩm (Đã sửa lỗi thêm dấu chấm phẩy ở cuối)
+INSERT INTO SANPHAM (SP_MA, LSP_MA, NSX_MA, GDPT_MA, SP_TEN, SP_MOTA, SP_GIOITINH, SP_SOLUONGTON) VALUES 
+('SP001', 'LSP01', 'NSX01', 'GD003', 'Thảm nhạc nằm chơi đa năng Winfun', 'Thảm nhạc tích hợp đàn piano chân đạp, phát triển thính giác và vận động cho bé', 'Cả hai', 50),
+('SP002', 'LSP02', 'NSX02', 'GD004', 'Hộp thả hình khối thông minh Fisher-Price', 'Đồ chơi giáo dục giúp bé nhận biết màu sắc và hình học cơ bản', 'Cả hai', 120),
+('SP003', 'LSP03', 'NSX03', 'GD008', 'Đồ chơi lắp ráp LEGO Chevrolet Corvette Stingray', 'Mô hình siêu xe LEGO kỹ thuật cao cấp, tỉ mỉ từng chi tiết cho người sưu tầm', 'Bé trai', 30),
+('SP004', 'LSP04', 'NSX04', 'GD005', 'Búp bê Barbie thời trang dạo phố', 'Búp bê Barbie diện trang phục dạo phố năng động kèm phụ kiện thời trang sành điệu, giúp bé thỏa sức sáng tạo phong cách', 'Bé gái', 85),
+('SP005', 'LSP05', 'NSX05', 'GD006', 'Bộ đường đua siêu xe Hot Wheels tốc độ cao', 'Đồ chơi xe mô hình vận động, kích thích sự nhanh nhạy và phản xạ', 'Bé trai', 60),
+('SP006', 'LSP01', 'NSX01', 'GD002', 'Đồ chơi lục lạc cầm tay âm thanh Winfun', 'Lục lạc phát ra âm thanh vui nhộn kích thích thính giác trẻ sơ sinh', 'Cả hai', 150),
+('SP007', 'LSP02', 'NSX02', 'GD004', 'Xe tập đi đa năng VTech có âm thanh và đèn', 'Xe tập đi kèm bảng đồ chơi điện tử phát nhạc và đèn tương tác, thiết kế chống lật an toàn giúp bé chập chững những bước đi đầu đời', 'Cả hai', 40),
+('SP008', 'LSP03', 'NSX03', 'GD007', 'Lego City Xe cứu hỏa thành phố', 'Bộ lắp ráp xe cứu hỏa kèm mô hình nhân viên cứu hỏa sáng tạo', 'Bé trai', 75),
+('SP009', 'LSP04', 'NSX04', 'GD005', 'Ngôi nhà mơ ước của búp bê Barbie', 'Nhà búp bê cao cấp nhiều tầng với đầy đủ nội thất sang trọng', 'Bé gái', 20),
+('SP010', 'LSP05', 'NSX05', 'GD006', 'Hộp quà 5 xe mô hình Hot Wheels', 'Bộ sưu tập 5 siêu xe tỉ lệ 1:64 chạy cực mượt', 'Bé trai', 90),
+('SP011', 'LSP02', 'NSX01', 'GD005', 'Bảng chữ cái điện tử thông minh Winfun', 'Bảng học chữ cái, chữ số và phát âm tiếng Việt/Anh tương tác', 'Cả hai', 65),
+('SP012', 'LSP03', 'NSX03', 'GD008', 'Lego Star Wars Tàu chiến vũ trụ', 'Mô hình lắp ráp tàu chiến phi thuyền không gian cho fan sưu tầm', 'Bé trai', 25),
+('SP013', 'LSP01', 'NSX01', 'GD002', 'Móc treo nôi phát nhạc xoay tự động Winfun', 'Đồ chơi treo cũi sơ sinh phát nhạc du dương, kích thích thị giác và giúp bé dễ ngủ', 'Cả hai', 45),
+('SP014', 'LSP02', 'NSX02', 'GD007', 'Bộ thí nghiệm khoa học khám phá thế giới', 'Đồ chơi giáo dục STEM giúp trẻ phát triển tư duy logic và sáng tạo', 'Cả hai', 40),
+('SP015', 'LSP01', 'NSX01', 'GD004', 'Đồ chơi thú nhồi bông 6 inch chủ đề trái cây Aphmau', 'Thú nhồi bông cao cấp chất liệu bông siêu mịn, thiết kế lấy cảm hứng từ trái cây tươi mát vô cùng đáng yêu giúp bé ôm êm ái và thoải mái', 'Cả hai', 110);
+
+-- 13. Thêm các mốc ngày cụ thể
+INSERT INTO THOIDIEM (TD_NGAY) VALUES 
+('2026-01-01'),
+('2026-02-14'),
+('2026-05-01'),
+('2026-06-01'),
+('2026-09-02'),
+('2026-09-17'), 
+('2026-12-31');
+
+-- Thêm mốc ngày hiện tại an toàn bằng từ khóa thay thế (tránh xung đột cú pháp)
+INSERT INTO THOIDIEM (TD_NGAY) 
+SELECT CURRENT_DATE() 
+WHERE NOT EXISTS (SELECT 1 FROM THOIDIEM WHERE TD_NGAY = CURRENT_DATE());
+
+-- 14. Thêm giá áp dụng từ ngày 2026-01-01 cho 15 sản phẩm
+INSERT INTO GIASANPHAM (SP_MA, TD_NGAY, GSP_DG) VALUES 
+('SP001', '2026-01-01', 850000.00), //Thảm nhạc nằm chơi đa năng Winfun
+('SP002', '2026-01-01', 450000.00), //Hộp thả hình khối thông minh Fisher-Price
+('SP003', '2026-01-01', 1250000.00), 
+('SP004', '2026-01-01', 390000.00), 
+('SP005', '2026-01-01', 350000.00), 
+('SP006', '2026-01-01', 180000.00), 
+('SP007', '2026-01-01', 720000.00), 
+('SP008', '2026-01-01', 650000.00), 
+('SP009', '2026-01-01', 1850000.00), 
+('SP010', '2026-01-01', 490000.00), 
+('SP011', '2026-01-01', 550000.00), 
+('SP012', '2026-01-01', 2100000.00), 
+('SP013', '2026-01-01', 520000.00), 
+('SP014', '2026-01-01', 480000.00), 
+('SP015', '2026-01-01', 150000.00); 
+
+-- 15. Thêm đủ 4 góc chụp cho toàn bộ 15 sản phẩm
+INSERT INTO HINHANHSANPHAM (HA_MA, SP_MA, HA_DUONGDAN, HA_GOCCHUP, HA_VECTOR) VALUES 
+('HA001', 'SP001', 'images/products/sp001_truoc.jpg', 'Trước', NULL),
+('HA002', 'SP001', 'images/products/sp001_sau.jpg', 'Sau', NULL),
+('HA003', 'SP001', 'images/products/sp001_trai.jpg', 'Trái', NULL),
+('HA004', 'SP001', 'images/products/sp001_phai.jpg', 'Phải', NULL),
+('HA005', 'SP002', 'images/products/sp002_truoc.jpg', 'Trước', NULL),
+('HA006', 'SP002', 'images/products/sp002_sau.jpg', 'Sau', NULL),
+('HA007', 'SP002', 'images/products/sp002_trai.jpg', 'Trái', NULL),
+('HA008', 'SP002', 'images/products/sp002_phai.jpg', 'Phải', NULL),
+('HA009', 'SP003', 'images/products/sp003_truoc.jpg', 'Trước', NULL),
+('HA010', 'SP003', 'images/products/sp003_sau.jpg', 'Sau', NULL),
+('HA011', 'SP003', 'images/products/sp003_trai.jpg', 'Trái', NULL),
+('HA012', 'SP003', 'images/products/sp003_phai.jpg', 'Phải', NULL),
+('HA013', 'SP004', 'images/products/sp004_truoc.jpg', 'Trước', NULL),
+('HA014', 'SP004', 'images/products/sp004_sau.jpg', 'Sau', NULL),
+('HA015', 'SP004', 'images/products/sp004_trai.jpg', 'Trái', NULL),
+('HA016', 'SP004', 'images/products/sp004_phai.jpg', 'Phải', NULL),
+('HA017', 'SP005', 'images/products/sp005_truoc.jpg', 'Trước', NULL),
+('HA018', 'SP005', 'images/products/sp005_sau.jpg', 'Sau', NULL),
+('HA019', 'SP005', 'images/products/sp005_trai.jpg', 'Trái', NULL),
+('HA020', 'SP005', 'images/products/sp005_phai.jpg', 'Phải', NULL),
+('HA021', 'SP006', 'images/products/sp006_truoc.jpg', 'Trước', NULL),
+('HA022', 'SP006', 'images/products/sp006_sau.jpg', 'Sau', NULL),
+('HA023', 'SP006', 'images/products/sp006_trai.jpg', 'Trái', NULL),
+('HA024', 'SP006', 'images/products/sp006_phai.jpg', 'Phải', NULL),
+('HA025', 'SP007', 'images/products/sp007_truoc.jpg', 'Trước', NULL),
+('HA026', 'SP007', 'images/products/sp007_sau.jpg', 'Sau', NULL),
+('HA027', 'SP007', 'images/products/sp007_trai.jpg', 'Trái', NULL),
+('HA028', 'SP007', 'images/products/sp007_phai.jpg', 'Phải', NULL),
+('HA029', 'SP008', 'images/products/sp008_truoc.jpg', 'Trước', NULL),
+('HA030', 'SP008', 'images/products/sp008_sau.jpg', 'Sau', NULL),
+('HA031', 'SP008', 'images/products/sp008_trai.jpg', 'Trái', NULL),
+('HA032', 'SP008', 'images/products/sp008_phai.jpg', 'Phải', NULL),
+('HA033', 'SP009', 'images/products/sp009_truoc.jpg', 'Trước', NULL),
+('HA034', 'SP009', 'images/products/sp009_sau.jpg', 'Sau', NULL),
+('HA035', 'SP009', 'images/products/sp009_trai.jpg', 'Trái', NULL),
+('HA036', 'SP009', 'images/products/sp009_phai.jpg', 'Phải', NULL),
+('HA037', 'SP010', 'images/products/sp010_truoc.jpg', 'Trước', NULL),
+('HA038', 'SP010', 'images/products/sp010_sau.jpg', 'Sau', NULL),
+('HA039', 'SP010', 'images/products/sp010_trai.jpg', 'Trái', NULL),
+('HA040', 'SP010', 'images/products/sp010_phai.jpg', 'Phải', NULL),
+('HA041', 'SP011', 'images/products/sp011_truoc.jpg', 'Trước', NULL),
+('HA042', 'SP011', 'images/products/sp011_sau.jpg', 'Sau', NULL),
+('HA043', 'SP011', 'images/products/sp011_trai.jpg', 'Trái', NULL),
+('HA044', 'SP011', 'images/products/sp011_phai.jpg', 'Phải', NULL),
+('HA045', 'SP012', 'images/products/sp012_truoc.jpg', 'Trước', NULL),
+('HA046', 'SP012', 'images/products/sp012_sau.jpg', 'Sau', NULL),
+('HA047', 'SP012', 'images/products/sp012_trai.jpg', 'Trái', NULL),
+('HA048', 'SP012', 'images/products/sp012_phai.jpg', 'Phải', NULL),
+('HA049', 'SP013', 'images/products/sp013_truoc.jpg', 'Trước', NULL),
+('HA050', 'SP013', 'images/products/sp013_sau.jpg', 'Sau', NULL),
+('HA051', 'SP013', 'images/products/sp013_trai.jpg', 'Trái', NULL),
+('HA052', 'SP013', 'images/products/sp013_phai.jpg', 'Phải', NULL),
+('HA053', 'SP014', 'images/products/sp014_truoc.jpg', 'Trước', NULL),
+('HA054', 'SP014', 'images/products/sp014_sau.jpg', 'Sau', NULL),
+('HA055', 'SP014', 'images/products/sp014_trai.jpg', 'Trái', NULL),
+('HA056', 'SP014', 'images/products/sp014_phai.jpg', 'Phải', NULL),
+('HA057', 'SP015', 'images/products/sp015_truoc.jpg', 'Trước', NULL),
+('HA058', 'SP015', 'images/products/sp015_sau.jpg', 'Sau', NULL),
+('HA059', 'SP015', 'images/products/sp015_trai.jpg', 'Trái', NULL),
+('HA060', 'SP015', 'images/products/sp015_phai.jpg', 'Phải', NULL);
+
+-- 16. Thêm dữ liệu khuyến mãi
+INSERT INTO KHUYENMAI (KM_MA, KM_TEN, KM_TGBD, KM_TGKT) VALUES 
+('KM001', 'Khai trương hồng phát - Giảm giá toàn bộ', '2026-01-01', '2026-01-31'),
+('KM002', 'Siêu sale Ngày Lễ Tình Nhân', '2026-02-14', '2026-02-14'),
+('KM003', 'Mừng ngày Quốc tế Lao động', '2026-05-01', '2026-05-03'),
+('KM004', 'Quốc tế Thiếu nhi 1/6 bùng nổ quà tặng', '2026-06-01', '2026-06-07'),
+('KM005', 'Mừng Quốc khánh 2/9 - Giảm cực sâu', '2026-09-02', '2026-09-05'),
+('KM006', 'Đại tiệc ưu đãi cuối năm Noel & Năm mới', '2026-12-24', '2026-12-31');
+
+-- 17. Thêm dữ liệu chi tiết khuyến mãi
+INSERT INTO CHITIET_KM (KM_MA, SP_MA, CTKM_TLGIAM) VALUES 
+('KM001', 'SP001', 10),
+('KM001', 'SP002', 10),
+('KM002', 'SP003', 15),
+('KM002', 'SP004', 15),
+('KM003', 'SP005', 20),
+('KM003', 'SP006', 20),
+('KM004', 'SP007', 25),
+('KM004', 'SP008', 25),
+('KM004', 'SP009', 25),
+('KM005', 'SP010', 15),
+('KM005', 'SP011', 15),
+('KM006', 'SP012', 30),
+('KM006', 'SP013', 30),
+('KM006', 'SP014', 30),
+('KM006', 'SP015', 30);
+
+-- 18. Thêm dữ liệu chi tiết giỏ hàng
+INSERT INTO CHITIET_GH (GH_MA, SP_MA, CTGH_SL, CTGH_DG) VALUES 
+('GH001', 'SP001', 1, 850000),
+('GH001', 'SP006', 2, 180000),
+('GH002', 'SP003', 1, 1250000),
+('GH003', 'SP004', 1, 390000),
+('GH004', 'SP007', 1, 720000),
+('GH005', 'SP010', 2, 490000);
+
+-- 19. Thêm dữ liệu hóa đơn
+INSERT INTO HOADON (HD_MA, KM_MA, PTTT_MA, DVC_MA, NV_MA, GH_MA, HD_NGAYLAP, HD_TONGTIEN, HD_TRANGTHAI, HD_TRANGTHAI_TT) VALUES 
+('HD001', 'KM001', 'PT001', 'DVC01', 'NV001', 'GH001', '2026-01-10', 1210000, 'Hoàn thành', 'Đã thanh toán'),
+('HD002', 'KM002', 'PT002', 'DVC02', 'NV002', 'GH002', '2026-02-14', 1250000, 'Đã xác nhận', 'Đã thanh toán'),
+('HD003', NULL,    'PT001', 'DVC03', 'NV003', 'GH003', '2026-03-20', 390000,  'Đang giao', 'Chưa thanh toán'),
+('HD004', 'KM004', 'PT003', 'DVC04', 'NV001', 'GH004', '2026-06-01', 720000,  'Đã xác nhận', 'Đã thanh toán'),
+('HD005', 'KM005', 'PT002', 'DVC05', 'NV002', 'GH005', '2026-09-02', 980000,  'Chờ xử lý', 'Chưa thanh toán');
+
+-- 20. Thêm dữ liệu chi tiết hóa đơn
+INSERT INTO CHITIET_HD (HD_MA, SP_MA, CTHD_SL, CTHD_DG) VALUES 
+('HD001', 'SP001', 1, 850000),
+('HD001', 'SP006', 2, 180000),
+('HD002', 'SP003', 1, 1250000),
+('HD003', 'SP004', 1, 390000),
+('HD004', 'SP007', 1, 720000),
+('HD005', 'SP010', 2, 490000);
+
+-- 21. Thêm dữ liệu đánh giá sản phẩm
+INSERT INTO DANHGIA (DG_MA, HD_MA, KH_MA, SP_MA, DG_SOSAO, DG_NOIDUNG, DG_NGAY) VALUES 
+('DG001', 'HD001', 'KH001', 'SP001', 5, 'Sản phẩm rất đẹp, bé nhà mình rất thích chơi!', '2026-01-12'),
+('DG002', 'HD001', 'KH001', 'SP006', 4, 'Lục lạc âm thanh vui tai, chất liệu an toàn.', '2026-01-12'),
+('DG003', 'HD002', 'KH002', 'SP003', 5, 'LEGO xịn xò, lắp ráp chi tiết cực kỳ thích.', '2026-02-16'),
+('DG004', 'HD003', 'KH003', 'SP004', 5, 'Búp bê Barbie xinh xắn, giao hàng nhanh.', '2026-03-22');
+
+-- 22. Thêm dữ liệu phản hồi đánh giá
+INSERT INTO PHANHOI (PH_MA, DG_MA, NV_MA, PH_NOIDUNG, PH_NGAY) VALUES 
+('PH001', 'DG001', 'NV001', 'Cảm ơn anh/chị đã ủng hộ sản phẩm của cửa hàng!', '2026-01-13'),
+('PH002', 'DG003', 'NV002', 'Dạ shop cảm ơn đánh giá 5 sao của bạn ạ. Chúc bé chơi vui!', '2026-02-16');
+
+-- 23. Thêm dữ liệu nhà phân phối
+INSERT INTO NHAPHANPHOI (NPP_MASO, NPP_TEN, NPP_MOTA) VALUES 
+('NPP01', 'Công ty TNHH Đồ chơi Quốc tế', 'Chuyên phân phối đồ chơi cao cấp chính hãng Winfun, Fisher-Price'),
+('NPP02', 'Tập đoàn LEGO Việt Nam', 'Nhà phân phối chính thức các dòng sản phẩm LEGO tại thị trường Việt Nam'),
+('NPP03', 'Công ty CP Đồ chơi Giáo dục STEM', 'Cung cấp các thiết bị học tập và đồ chơi thông minh phát triển tư duy');
+
+-- 24. Thêm dữ liệu phiếu nhập (YSQL)
+INSERT INTO PHIEUNHAP (PN_STT, NV_MA, NPP_MASO, PN_NGAYNHAP) VALUES
+    ('PN001', 'NV001', 'NPP01', DATE '2025-12-20'),
+    ('PN002', 'NV002', 'NPP02', DATE '2026-02-01'),
+    ('PN003', 'NV003', 'NPP03', DATE '2026-05-15'),
+    ('PN004', 'NV001', 'NPP01', DATE '2026-09-25'),
+    ('PN004', 'NV001', 'NPP01', DATE '2026-10-25');
+
+-- 25. Thêm dữ liệu chi tiết phiếu nhập (đầy đủ SP001 -> SP016)
+INSERT INTO CHITIET_PN (SP_MA, PN_STT, CTPN_SL, CTPN_DG) VALUES
+    ('SP001', 'PN001', 100, 600000),
+    ('SP002', 'PN001', 150, 320000),
+    ('SP003', 'PN002', 50, 900000),
+    ('SP004', 'PN002', 100, 280000),
+    ('SP005', 'PN002', 60, 240000),
+    ('SP006', 'PN001', 180, 120000),
+    ('SP007', 'PN001', 70, 500000),
+    ('SP008', 'PN002', 90, 450000),
+    ('SP009', 'PN002', 35, 1300000),
+    ('SP010', 'PN002', 110, 340000),
+    ('SP011', 'PN003', 85, 380000),
+    ('SP012', 'PN002', 40, 1500000),
+    ('SP013', 'PN001', 65, 360000),
+    ('SP014', 'PN003', 80, 350000),
+    ('SP015', 'PN003', 120, 100000);
