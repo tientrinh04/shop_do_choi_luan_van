@@ -114,7 +114,7 @@
                     <h3 class="text-warning">
                         {{ $donvanchuyen->count() }}
                     </h3>
-                    <p>Đơn vị vận chuyển</p>
+                    <p>Đơn vận chuyển</p>
                 </div>
 
             </div>

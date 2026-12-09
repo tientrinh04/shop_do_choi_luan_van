@@ -125,7 +125,7 @@
                     </div>
                     @endif
                     <div class="row info-row">
-                        <div class="col-4 text-muted">Đơn vị VC:</div>
+                        <div class="col-4 text-muted">Đơn vận chuyển:</div>
                         <div class="col-8 text-truncate" title="{{ $invoice->DVC_TEN ?? '' }}">{{ $invoice->DVC_TEN ?? 'Chưa cập nhật' }}</div>
                     </div>
                     @if(!empty($invoice->NVC_TEN))
