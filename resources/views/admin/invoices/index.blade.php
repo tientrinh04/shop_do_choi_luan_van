@@ -49,7 +49,7 @@
                 <a href="{{ route('admin.invoices.print', $inv->HD_MA) }}"
                    target="_blank"
                    class="btn btn-sm btn-info text-dark">
-                    Xuất hóa đơn
+                    Xuất phiếu giao hàng
                 </a>
 
                 <form action="{{ route('admin.invoices.destroy', $inv->HD_MA) }}"
